@@ -4,6 +4,7 @@ from __future__ import annotations
 import concurrent.futures
 import json
 import mimetypes
+import os
 import sys
 import threading
 import time
@@ -529,6 +530,11 @@ def download_output_csv() -> FileResponse:
     return FileResponse(str(OUTPUT_CSV_PATH), media_type="text/csv", filename="output.csv")
 
 
+@app.get("/healthz")
+def healthz() -> Dict[str, bool]:
+    return {"ok": True}
+
+
 @app.get("/api/reports/{name}")
 def get_markdown_report(name: str) -> Dict[str, Any]:
     if name not in ("evaluation.md", "usage_report.md"):
@@ -540,5 +546,7 @@ def get_markdown_report(name: str) -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    print("Starting AI Marketing Strategist Dashboard at http://127.0.0.1:8000")
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")
+    port = int(os.environ.get("PORT", "8000"))
+    host = os.environ.get("HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
+    print(f"Starting AI Marketing Strategist Dashboard at http://{host}:{port}")
+    uvicorn.run(app, host=host, port=port, log_level="info")
