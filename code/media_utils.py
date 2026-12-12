@@ -7,7 +7,10 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import cv2
+try:
+    import cv2
+except ImportError:
+    cv2 = None
 from PIL import Image, ImageDraw, ImageFont
 
 from config import CACHE_DIR, DATASET_DIR
@@ -31,6 +34,8 @@ def resolve_media_path(media_path: str) -> Optional[Path]:
 
 def get_video_metadata(video_path: Path) -> Dict[str, Any]:
     """Return duration, fps, frame count, and dimensions for an MP4 file."""
+    if cv2 is None:
+        return {"error": "OpenCV not available in this runtime."}
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         return {"error": f"Unable to open video: {video_path.name}"}
@@ -67,6 +72,8 @@ def extract_video_frames(
     max_dim: int = 768,
 ) -> List[Tuple[str, bytes]]:
     """Extract JPEG-encoded key frames with timestamp labels from a video."""
+    if cv2 is None:
+        return []
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         return []

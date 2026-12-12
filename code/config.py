@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 from typing import Dict, Any
 from dotenv import load_dotenv, set_key
@@ -11,12 +12,30 @@ CODE_DIR = Path(__file__).resolve().parent
 DATASET_DIR = REPO_ROOT / "dataset"
 BRIEFS_DIR = DATASET_DIR / "campaign_briefs"
 MEDIA_DIR = DATASET_DIR / "media"
-TRACES_DIR = CODE_DIR / "traces"
-CACHE_DIR = CODE_DIR / "cache"
-EVAL_DIR = CODE_DIR / "evaluation"
+
+def _writable_runtime_root() -> Path:
+    """Use CODE_DIR locally, or /tmp when deployed on read-only serverless filesystems (e.g. Vercel)."""
+    if os.environ.get("VERCEL"):
+        p = Path(tempfile.gettempdir()) / "ai_marketing_agent"
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    try:
+        probe = CODE_DIR / ".write_probe"
+        probe.touch()
+        probe.unlink()
+        return CODE_DIR
+    except OSError:
+        p = Path(tempfile.gettempdir()) / "ai_marketing_agent"
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+_RUNTIME_ROOT = _writable_runtime_root()
+TRACES_DIR = CODE_DIR / "traces" if _RUNTIME_ROOT == CODE_DIR else _RUNTIME_ROOT / "traces"
+CACHE_DIR = CODE_DIR / "cache" if _RUNTIME_ROOT == CODE_DIR else _RUNTIME_ROOT / "cache"
+EVAL_DIR = CODE_DIR / "evaluation" if _RUNTIME_ROOT == CODE_DIR else _RUNTIME_ROOT / "evaluation"
 ENV_PATH = REPO_ROOT / ".env"
 
-OUTPUT_CSV_PATH = REPO_ROOT / "output.csv"
+OUTPUT_CSV_PATH = (REPO_ROOT / "output.csv") if _RUNTIME_ROOT == CODE_DIR else (_RUNTIME_ROOT / "output.csv")
 SAMPLE_OUTPUT_CSV_PATH = DATASET_DIR / "sample_output.csv"
 MARKETING_REQUESTS_CSV = DATASET_DIR / "marketing_requests.csv"
 SAMPLE_REQUESTS_CSV = DATASET_DIR / "sample_marketing_requests.csv"
@@ -61,13 +80,19 @@ def get_api_key() -> str:
     return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
 
 
+def _safe_set_env(key_name: str, value: str) -> None:
+    os.environ[key_name] = value
+    try:
+        if not ENV_PATH.exists():
+            ENV_PATH.write_text("", encoding="utf-8")
+        set_key(str(ENV_PATH), key_name, value)
+    except OSError:
+        pass
+
+
 def save_api_key(api_key: str) -> None:
     """Persist Gemini API key locally to .env (excluded from submission archives)."""
-    clean_key = api_key.strip()
-    if not ENV_PATH.exists():
-        ENV_PATH.write_text("", encoding="utf-8")
-    set_key(str(ENV_PATH), "GEMINI_API_KEY", clean_key)
-    os.environ["GEMINI_API_KEY"] = clean_key
+    _safe_set_env("GEMINI_API_KEY", api_key.strip())
 
 
 def get_groq_api_key() -> str:
@@ -78,11 +103,7 @@ def get_groq_api_key() -> str:
 
 def save_groq_api_key(api_key: str) -> None:
     """Persist Groq API key locally to .env (excluded from submission archives)."""
-    clean_key = api_key.strip()
-    if not ENV_PATH.exists():
-        ENV_PATH.write_text("", encoding="utf-8")
-    set_key(str(ENV_PATH), "GROQ_API_KEY", clean_key)
-    os.environ["GROQ_API_KEY"] = clean_key
+    _safe_set_env("GROQ_API_KEY", api_key.strip())
 
 
 def get_selected_provider(model: str | None = None) -> str:
@@ -99,11 +120,7 @@ def get_selected_provider(model: str | None = None) -> str:
 
 def save_selected_provider(provider: str) -> None:
     """Persist selected LLM provider locally to .env."""
-    clean = provider.strip() or DEFAULT_PROVIDER
-    if not ENV_PATH.exists():
-        ENV_PATH.write_text("", encoding="utf-8")
-    set_key(str(ENV_PATH), "LLM_PROVIDER", clean)
-    os.environ["LLM_PROVIDER"] = clean
+    _safe_set_env("LLM_PROVIDER", provider.strip() or DEFAULT_PROVIDER)
 
 
 def get_selected_model() -> str:
@@ -114,11 +131,7 @@ def get_selected_model() -> str:
 
 def save_selected_model(model: str) -> None:
     """Persist selected Gemini model locally to .env."""
-    clean_model = model.strip() or DEFAULT_MODEL
-    if not ENV_PATH.exists():
-        ENV_PATH.write_text("", encoding="utf-8")
-    set_key(str(ENV_PATH), "GEMINI_MODEL", clean_model)
-    os.environ["GEMINI_MODEL"] = clean_model
+    _safe_set_env("GEMINI_MODEL", model.strip() or DEFAULT_MODEL)
 
 
 def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
