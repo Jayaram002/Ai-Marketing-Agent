@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Orchestrate · AI Marketing Strategist Dashboard</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --surface: #10182b;
+    --surface-2: #162038;
+    --surface-3: #1d2945;
+    --border: #253354;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --cyan: #06b6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+    background: rgba(8, 13, 26, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px;
+  }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+
+  .nav-tabs { display: flex; gap: 6px; background: var(--surface); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+  .nav-tab {
+    background: transparent; border: none; color: var(--muted);
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface-2); }
+  .nav-tab.active { background: var(--accent); color: #fff; }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 8px 15px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    cursor: pointer; transition: all 0.15s; text-decoration: none;
+  }
+  .btn:hover { background: var(--surface-3); border-color: #3b4f7a; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-emerald { background: rgba(16,185,129,0.16); border-color: var(--emerald); color: #6ee7b7; }
+  .btn-rose { background: rgba(244,63,94,0.16); border-color: var(--rose); color: #fda4af; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Layout */
+  .container { max-width: 1480px; margin: 0 auto; padding: 22px 24px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1024px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .badge-indigo { background: rgba(99,102,241,0.16); color: #a5b4fc; border-color: rgba(99,102,241,0.35); }
+  .badge-emerald { background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+  .badge-amber { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+  .badge-rose { background: rgba(244,63,94,0.15); color: #fda4af; border-color: rgba(244,63,94,0.35); }
+  .badge-slate { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; padding: 10px 12px; background: var(--surface-2); color: var(--muted); font-weight: 700; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid rgba(37,51,84,0.55); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(29,41,69,0.35); }
+
+  /* Workbench Split */
+  .workbench { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .workbench { grid-template-columns: 1fr; } }
+  .case-sidebar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; position: sticky; top: 76px; max-height: calc(100vh - 96px);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .case-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .case-item {
+    padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); cursor: pointer; transition: all 0.12s;
+  }
+  .case-item:hover { border-color: var(--accent); }
+  .case-item.active { border-color: var(--accent); background: rgba(99,102,241,0.16); }
+
+  /* Inputs */
+  input, select, textarea {
+    width: 100%; padding: 8px 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 13px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+
+  /* Subtabs */
+  .subtabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 8px; flex-wrap: wrap; }
+  .subtab {
+    background: transparent; border: none; color: var(--muted);
+    padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .subtab.active { background: var(--surface-3); color: #fff; }
+
+  /* Budget Bar */
+  .budget-bar { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); margin: 10px 0; }
+  .budget-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; padding: 0 6px; }
+
+  /* Media Grid */
+  .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .media-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .media-preview { width: 100%; max-height: 240px; object-fit: contain; background: #04070f; display: block; }
+  .frames-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .frames-strip img { width: 100%; border-radius: 6px; border: 1px solid var(--border); }
+
+  /* Progress & Console */
+  .progress-track { width: 100%; height: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--emerald)); transition: width 0.3s; }
+  .console-box {
+    background: #050811; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; height: 280px; overflow-y: auto; font-size: 12px; color: #cbd5e1;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+  .mt-1 { margin-top: 6px; } .mt-2 { margin-top: 12px; } .mt-3 { margin-top: 18px; }
+  .mb-1 { margin-bottom: 6px; } .mb-2 { margin-bottom: 12px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .flex-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">AI</div>
+    <div>
+      <div class="brand-title">Orchestrate Marketing Agent</div>
+      <div class="brand-sub">30 Campaigns · Budget Optimization · Multimodal VLM · Eval Suite</div>
+    </div>
+  </div>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-view="overview">Overview</button>
+    <button class="nav-tab" data-view="workbench">Case Workbench</button>
+    <button class="nav-tab" data-view="batch">Batch &amp; Export</button>
+    <button class="nav-tab" data-view="evaluator">Evaluator</button>
+    <button class="nav-tab" data-view="usage">Tokens &amp; Cost</button>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="status-pill" id="btnOpenSettings">
+      <span class="dot warn" id="apiDot"></span>
+      <span id="apiStatusLabel">Connect Gemini API</span>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- OVERVIEW VIEW -->
+  <section class="view active" id="view-overview">
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-title">Client Portfolio</div>
+        <div class="kpi-val" id="ovCampaigns">—</div>
+        <div class="kpi-sub">Active client campaigns across briefs</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Scored Requests</div>
+        <div class="kpi-val" id="ovScored">—</div>
+        <div class="kpi-sub" id="ovBudgetSub">Total budget under review</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Agent Traces Built</div>
+        <div class="kpi-val" id="ovTraces">—</div>
+        <div class="kpi-sub" id="ovTracesSub">Verified &amp; saved traces</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Token &amp; Cost Meter</div>
+        <div class="kpi-val" id="ovCost">—</div>
+        <div class="kpi-sub" id="ovTokensSub">Total Gemini API tokens</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mt-3">
+      <div class="card">
+        <div class="card-title">Scored Objectives Breakdown</div>
+        <div id="ovObjectivesChart" class="mt-2"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Agency Agent Capabilities &amp; Quick Actions</div>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+          Powered by <strong>Google Gemini</strong> tool calling + Vision-Language media inspection, with strict <code class="mono">as_of</code> cutoff enforcement, multi-delivery A/B pooling checks, and deterministic budget/limit verification.
+        </p>
+        <div class="flex-gap">
+          <button class="btn btn-primary" onclick="openModal()">Configure Gemini API Key</button>
+          <button class="btn" onclick="switchView('workbench')">Explore 500 + 37 Cases</button>
+          <button class="btn btn-emerald" onclick="runSampleValidation()">Verify 37 Worked Samples</button>
+        </div>
+        <div id="ovQuickResult" class="mt-2" style="font-size:12.5px; color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKBENCH VIEW -->
+  <section class="view" id="view-workbench">
+    <div class="workbench">
+      <aside class="case-sidebar">
+        <div class="flex-between">
+          <div class="flex-gap">
+            <button class="btn btn-sm btn-primary" id="btnDsScored" onclick="setDatasetKind('scored')">Scored (500)</button>
+            <button class="btn btn-sm" id="btnDsSample" onclick="setDatasetKind('sample')">Samples (37)</button>
+          </div>
+          <span class="badge badge-slate" id="caseCountBadge">0</span>
+        </div>
+        <input type="text" id="caseSearch" placeholder="Search case_id, campaign, keyword..." oninput="filterCaseList()" />
+        <select id="objectiveFilter" onchange="filterCaseList()">
+          <option value="">All Objectives</option>
+          <option value="cost_per_outcome">cost_per_outcome</option>
+          <option value="net_value">net_value</option>
+          <option value="max_confirmed_outcomes">max_confirmed_outcomes</option>
+        </select>
+        <div class="case-list" id="caseList"></div>
+      </aside>
+
+      <div id="caseDetailPane" class="card">
+        <div style="color:var(--muted); padding:32px; text-align:center;">Select a case from the sidebar to inspect data, media, and run the Gemini AI Agent.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BATCH & EXPORT VIEW -->
+  <section class="view" id="view-batch">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Batch Execution &amp; CSV Pipeline</div>
+        <div class="mt-2" style="display:grid; gap:12px;">
+          <div>
+            <label style="font-size:12px; color:var(--muted);">Dataset Target</label>
+            <select id="batchDataset">
+              <option value="sample">Sample Requests (37 worked validation cases)</option>
+              <option value="scored">Scored Marketing Requests (500 -> output.csv)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="font-size:12px; color:var(--muted);">Concurrent Workers (1-8)</label>
+              <input type="number" id="batchWorkers" value="4" min="1" max="8" />
+            </div>
+            <div>
+              <label style="font-size:12px; color:var(--muted);">Case Limit (optional, blank = all)</label>
+              <input type="number" id="batchLimit" placeholder="All" min="1" />
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="batchResume" checked style="width:auto;" />
+            Resume from existing valid traces in <code class="mono">code/traces/</code>
+          </label>
+          <div class="flex-gap mt-1">
+            <button class="btn btn-primary" id="btnStartBatch" onclick="startBatch()">Start Batch Run</button>
+            <button class="btn btn-rose" id="btnStopBatch" onclick="stopBatch()" disabled>Stop</button>
+            <a class="btn btn-emerald" href="/api/download/output.csv" target="_blank">Download output.csv</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Live Batch Progress</div>
+        <div class="flex-between mt-2">
+          <span id="batchStatusText" style="font-size:13px; font-weight:600;">Idle</span>
+          <span id="batchCountText" class="mono" style="font-size:13px; color:var(--muted);">0 / 0</span>
+        </div>
+        <div class="progress-track mt-1">
+          <div class="progress-fill" id="batchProgressBar" style="width:0%;"></div>
+        </div>
+        <div class="console-box mono mt-2" id="batchConsole">Ready to run Gemini AI Marketing Agent batch.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVALUATOR VIEW -->
+  <section class="view" id="view-evaluator">
+    <div class="card">
+      <div class="flex-between">
+        <div>
+          <div class="card-title" style="margin-bottom:2px;">Whole-Agent Evaluation Suite</div>
+          <div style="font-size:13px; color:var(--muted);">Checks Evidence retrieval &amp; cutoffs, Reasoning metric alignment &amp; A/B isolation, and Decision constraints.</div>
+        </div>
+        <div class="flex-gap">
+          <button class="btn" onclick="runEval('sample')">Evaluate sample_output.csv (37)</button>
+          <button class="btn btn-primary" onclick="runEval('output')">Evaluate output.csv &amp; Traces</button>
+        </div>
+      </div>
+      <div class="grid-4 mt-3" id="evalSummaryGrid"></div>
+      <div class="table-wrap mt-3" id="evalTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- USAGE VIEW -->
+  <section class="view" id="view-usage">
+    <div class="grid-4" id="usageSummaryGrid"></div>
+    <div class="card mt-3">
+      <div class="card-title">Per-Model Breakdown</div>
+      <div class="table-wrap mt-2" id="usageModelTable"></div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-title">Per-Case Token &amp; Cost Trace Log</div>
+      <div class="table-wrap mt-2" id="usageCaseTable"></div>
+    </div>
+  </section>
+</main>
+
+<!-- API SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="flex-between">
+      <h3 style="font-size:17px;">Connect AI Model API Keys</h3>
+      <button class="btn btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted); margin-top:6px;">
+      API keys are stored locally in <code class="mono">.env</code> (excluded from submission archives) and power tool calling and creative inspection.
+    </p>
+    <div class="mt-3" style="display:grid; gap:12px;">
+      <div>
+        <label style="font-size:12px; color:var(--muted);">Gemini API Key <span id="geminiMaskNote" class="mono"></span></label>
+        <input type="password" id="inputApiKey" placeholder="Enter new Gemini API key (leave blank to keep current)" autocomplete="off" />
+      </div>
+      <div>
+        <label style="font-size:12px; color:var(--muted);">Groq API Key <span id="groqMaskNote" class="mono"></span></label>
+        <input type="password" id="inputGroqApiKey" placeholder="gsk_... (leave blank to keep current)" autocomplete="off" />
+      </div>
+      <div>
+        <label style="font-size:12px; color:var(--muted);">Active Model &amp; Provider</label>
+        <select id="inputModel"></select>
+      </div>
+      <div id="settingsMsg" style="font-size:12.5px;"></div>
+      <div class="flex-between mt-1">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="btnSaveApiKey" onclick="saveApiKey()">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STATE = {
+  datasetKind: 'scored',
+  allCases: [],
+  filteredCases: [],
+  selectedCaseId: null,
+  selectedCaseData: null,
+  activeSubtab: 'plan',
+  batchTimer: null,
+};
+
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+  return data;
+}
+
+// Navigation
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => switchView(btn.dataset.view));
+});
+function switchView(view) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${view}`));
+  if (view === 'overview') loadOverview();
+  if (view === 'workbench' && STATE.allCases.length === 0) loadCases();
+  if (view === 'usage') loadUsage();
+}
+
+// Settings Modal
+document.getElementById('btnOpenSettings').addEventListener('click', openModal);
+async function openModal() {
+  document.getElementById('settingsModal').classList.add('open');
+  document.getElementById('settingsMsg').textContent = '';
+  const s = await api('/api/settings');
+  document.getElementById('geminiMaskNote').textContent = s.api_key_configured ? `(Configured: ${s.api_key_masked})` : '(Not set)';
+  document.getElementById('groqMaskNote').textContent = s.groq_api_key_configured ? `(Configured: ${s.groq_api_key_masked})` : '(Not set)';
+  const sel = document.getElementById('inputModel');
+  sel.innerHTML = s.available_models.map(m => `<option value="${esc(m.id)}" ${m.id===s.selected_model?'selected':''}>${esc(m.label)} — ${esc(m.tier)}</option>`).join('');
+}
+function closeModal() { document.getElementById('settingsModal').classList.remove('open'); }
+
+async function refreshSettingsBadge() {
+  const s = await api('/api/settings');
+  const dot = document.getElementById('apiDot');
+  const lbl = document.getElementById('apiStatusLabel');
+  const activeOk = s.selected_provider === 'groq' ? s.groq_api_key_configured : s.api_key_configured;
+  const activeMask = s.selected_provider === 'groq' ? s.groq_api_key_masked : s.api_key_masked;
+  if (activeOk) {
+    dot.className = 'dot ok';
+    lbl.textContent = `${s.selected_provider.toUpperCase()} (${activeMask}) · ${s.selected_model}`;
+  } else {
+    dot.className = 'dot warn';
+    lbl.textContent = 'Connect API Keys';
+  }
+}
+
+async function saveApiKey() {
+  const key = document.getElementById('inputApiKey').value.trim();
+  const groqKey = document.getElementById('inputGroqApiKey').value.trim();
+  const model = document.getElementById('inputModel').value;
+  const msg = document.getElementById('settingsMsg');
+  const btn = document.getElementById('btnSaveApiKey');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Saving...';
+  msg.textContent = '';
+  try {
+    const res = await api('/api/settings/api-key', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ api_key: key || null, groq_api_key: groqKey || null, model, test_connection: Boolean(key) })
+    });
+    msg.innerHTML = `<span style="color:var(--emerald)">Saved! Active: ${esc(res.selected_provider)} / ${esc(res.selected_model)}</span>`;
+    document.getElementById('inputApiKey').value = '';
+    document.getElementById('inputGroqApiKey').value = '';
+    await refreshSettingsBadge();
+    setTimeout(closeModal, 900);
+  } catch (e) {
+    msg.innerHTML = `<span style="color:var(--rose)">${esc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Configuration';
+  }
+}
+
+// Overview
+async function loadOverview() {
+  const ov = await api('/api/overview');
+  document.getElementById('ovCampaigns').textContent = ov.campaigns_count;
+  document.getElementById('ovScored').textContent = ov.scored_count;
+  document.getElementById('ovBudgetSub').textContent = `$${ov.total_scored_budget_usd.toLocaleString()} total scored budget (+${ov.sample_count} samples)`;
+  document.getElementById('ovTraces').textContent = `${ov.valid_traces_count} / ${ov.traces_count}`;
+  document.getElementById('ovTracesSub').textContent = ov.output_csv_exists ? 'output.csv generated at repo root' : 'output.csv not generated yet';
+  document.getElementById('ovCost').textContent = `$${ov.estimated_cost_usd.toFixed(4)}`;
+  document.getElementById('ovTokensSub').textContent = `${ov.total_tokens.toLocaleString()} tokens used`;
+
+  const total = ov.scored_count || 1;
+  const colors = { cost_per_outcome: 'var(--accent)', net_value: 'var(--emerald)', max_confirmed_outcomes: 'var(--cyan)' };
+  document.getElementById('ovObjectivesChart').innerHTML = Object.entries(ov.objectives_breakdown).map(([k, v]) => {
+    const pct = Math.round((v / total) * 100);
+    return `
+      <div style="margin-bottom:12px;">
+        <div class="flex-between" style="font-size:12.5px; margin-bottom:4px;">
+          <span class="mono">${esc(k)}</span>
+          <span><strong>${v}</strong> cases (${pct}%)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${colors[k] || 'var(--accent)'};"></div></div>
+      </div>`;
+  }).join('');
+}
+
+async function runSampleValidation() {
+  const box = document.getElementById('ovQuickResult');
+  box.innerHTML = '<span class="spinner"></span> Running evaluator against 37 worked samples...';
+  const rep = await api('/api/evaluation/run?target=sample', { method: 'POST' });
+  const s = rep.summary;
+  box.innerHTML = `<span class="badge badge-emerald">Sample Check: ${s.pass_count}/${s.total_cases} PASS (Evidence ${s.evidence_pass}, Reasoning ${s.reasoning_pass}, Decision ${s.decision_pass})</span>`;
+}
+
+// Workbench
+function setDatasetKind(kind) {
+  STATE.datasetKind = kind;
+  document.getElementById('btnDsScored').className = `btn btn-sm ${kind==='scored'?'btn-primary':''}`;
+  document.getElementById('btnDsSample').className = `btn btn-sm ${kind==='sample'?'btn-primary':''}`;
+  loadCases();
+}
+
+async function loadCases() {
+  const res = await api(`/api/cases?dataset_kind=${STATE.datasetKind}`);
+  STATE.allCases = res.cases;
+  filterCaseList();
+  if (STATE.filteredCases.length > 0 && (!STATE.selectedCaseId || !STATE.filteredCases.some(c => c.case_id === STATE.selectedCaseId))) {
+    selectCase(STATE.filteredCases[0].case_id);
+  }
+}
+
+function filterCaseList() {
+  const q = document.getElementById('caseSearch').value.trim().toLowerCase();
+  const obj = document.getElementById('objectiveFilter').value;
+  STATE.filteredCases = STATE.allCases.filter(c => {
+    if (obj && c.objective !== obj) return false;
+    if (q && !c.case_id.toLowerCase().includes(q) && !c.campaign_id.toLowerCase().includes(q) && !c.question_preview.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('caseCountBadge').textContent = STATE.filteredCases.length;
+  const list = document.getElementById('caseList');
+  list.innerHTML = STATE.filteredCases.slice(0, 200).map(c => `
+    <div class="case-item ${c.case_id===STATE.selectedCaseId?'active':''}" onclick="selectCase('${esc(c.case_id)}')">
+      <div class="flex-between">
+        <strong class="mono" style="font-size:12.5px;">${esc(c.case_id)}</strong>
+        <div class="flex-gap">
+          ${c.has_trace ? '<span class="badge badge-emerald">Traced</span>' : ''}
+          <span class="badge badge-slate">$${c.budget_usd}</span>
+        </div>
+      </div>
+      <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">${esc(c.campaign_id)} · ${esc(c.objective)}</div>
+      <div style="font-size:11.5px; color:var(--dim); margin-top:4px;">${esc(c.question_preview)}</div>
+    </div>
+  `).join('');
+}
+
+async function selectCase(caseId) {
+  STATE.selectedCaseId = caseId;
+  filterCaseList();
+  const pane = document.getElementById('caseDetailPane');
+  pane.innerHTML = '<div style="padding:36px; text-align:center; color:var(--muted);"><span class="spinner"></span> Loading case evidence...</div>';
+  STATE.selectedCaseData = await api(`/api/cases/${encodeURIComponent(caseId)}`);
+  renderCaseDetail();
+}
+
+function setSubtab(tab) {
+  STATE.activeSubtab = tab;
+  renderCaseDetail();
+}
+
+function renderCaseDetail() {
+  const d = STATE.selectedCaseData;
+  if (!d) return;
+  const r = d.request;
+  const pane = document.getElementById('caseDetailPane');
+
+  const headerHtml = `
+    <div class="flex-between">
+      <div>
+        <div class="flex-gap">
+          <h2 class="mono" style="font-size:20px;">${esc(r.case_id)}</h2>
+          <span class="badge badge-indigo">${esc(r.campaign_id)}</span>
+          <span class="badge badge-slate">${esc(r.objective)}</span>
+          <span class="badge badge-amber">Budget: $${esc(r.budget_usd)}</span>
+          <span class="badge badge-slate">as_of: ${esc(r.as_of)}</span>
+          <span class="badge badge-slate">limit: ${esc(r.secondary_metric)} ${esc(r.secondary_operator)} ${esc(r.secondary_limit_pct)}%</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btnRunAgent" onclick="runAgentOnCase('${esc(r.case_id)}')">
+        Run AI Agent (Gemini)
+      </button>
+    </div>
+    <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:12px 14px; margin-top:12px; font-size:13.5px;">
+      ${esc(r.question)}
+    </div>
+    <div id="runCaseError" class="mt-1" style="color:var(--rose); font-size:12.5px;"></div>
+    <div class="subtabs mt-3">
+      <button class="subtab ${STATE.activeSubtab==='plan'?'active':''}" onclick="setSubtab('plan')">Recommendation &amp; Plan</button>
+      <button class="subtab ${STATE.activeSubtab==='trace'?'active':''}" onclick="setSubtab('trace')">Agent Trace &amp; VLM (${d.trace ? d.trace.tool_calls.length : 0})</button>
+      <button class="subtab ${STATE.activeSubtab==='evidence'?'active':''}" onclick="setSubtab('evidence')">Evidence &amp; Metrics (${d.performance.deliveries.length})</button>
+      <button class="subtab ${STATE.activeSubtab==='creatives'?'active':''}" onclick="setSubtab('creatives')">Creative Studio (${d.creatives.length})</button>
+    </div>
+  `;
+
+  let bodyHtml = '';
+  if (STATE.activeSubtab === 'plan') bodyHtml = renderPlanTab(d);
+  else if (STATE.activeSubtab === 'trace') bodyHtml = renderTraceTab(d);
+  else if (STATE.activeSubtab === 'evidence') bodyHtml = renderEvidenceTab(d);
+  else if (STATE.activeSubtab === 'creatives') bodyHtml = renderCreativesTab(d);
+
+  pane.innerHTML = headerHtml + bodyHtml;
+}
+
+function renderPlanCard(plan, title, badgeHtml = '') {
+  const budget = parseFloat(STATE.selectedCaseData.request.budget_usd || 0);
+  const allocs = plan.allocations_json || [];
+  const palette = ['#6366f1', '#10b981', '#06b6d4', '#f59e0b'];
+  const segs = allocs.map((a, idx) => {
+    const w = budget > 0 ? (a.allocation_usd / budget) * 100 : 0;
+    return `<div class="budget-seg" style="width:${w}%; background:${palette[idx%palette.length]};" title="${esc(a.ad_variant_id)} in ${esc(a.scope?.scope_id)}: $${a.allocation_usd}">${esc(a.ad_variant_id)} ($${a.allocation_usd})</div>`;
+  }).join('');
+  const unallocPct = budget > 0 ? (plan.unallocated_budget_usd / budget) * 100 : 0;
+  const unallocSeg = unallocPct > 0 ? `<div class="budget-seg" style="width:${unallocPct}%; background:#334155;">Unallocated ($${plan.unallocated_budget_usd})</div>` : '';
+
+  return `
+    <div style="border:1px solid var(--border); border-radius:10px; padding:16px; background:var(--surface-2); margin-bottom:16px;">
+      <div class="flex-between">
+        <strong style="font-size:14px;">${esc(title)}</strong>
+        <div>${badgeHtml}</div>
+      </div>
+
+      <div class="mt-2">
+        <div class="flex-between" style="font-size:12px; color:var(--muted);">
+          <span>Budget Allocation Split (Total $${budget})</span>
+          <span class="mono">Unallocated: $${plan.unallocated_budget_usd}</span>
+        </div>
+        <div class="budget-bar">${segs}${unallocSeg}</div>
+      </div>
+
+      <div style="margin-top:12px; font-size:13.5px; padding:10px 12px; background:var(--bg); border-radius:8px; border:1px solid var(--border);">
+        <strong style="color:var(--muted); font-size:11px; text-transform:uppercase;">Rationale:</strong><br/>
+        ${esc(plan.rationale)}
+      </div>
+
+      <div class="grid-2 mt-3">
+        <div>
+          <div class="card-title">Allocations (${allocs.length})</div>
+          ${allocs.length === 0 ? '<div style="font-size:12.5px; color:var(--muted);">No spend allocated ($0).</div>' : `
+          <div class="table-wrap"><table>
+            <thead><tr><th>Ad Variant</th><th>Scope</th><th>Amount (USD)</th></tr></thead>
+            <tbody>${allocs.map(a => `<tr><td class="mono">${esc(a.ad_variant_id)}</td><td class="mono">${esc(a.scope?.scope_id)}</td><td><strong>$${a.allocation_usd}</strong></td></tr>`).join('')}</tbody>
+          </table></div>`}
+        </div>
+        <div>
+          <div class="card-title">Creative Recommendations (${(plan.creative_recommendations_json||[]).length})</div>
+          ${(plan.creative_recommendations_json||[]).length === 0 ? '<div style="font-size:12.5px; color:var(--muted);">None required.</div>' :
+            plan.creative_recommendations_json.map(c => `
+              <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); margin-bottom:8px; font-size:12.5px;">
+                <span class="badge badge-indigo">${esc(c.ad_variant_id || 'new')}</span>
+                <strong>${esc(c.element)}</strong> ${c.reference ? `<span class="mono badge badge-slate">${esc(c.reference)}</span>` : ''}
+                <div class="mt-1">${esc(c.proposed_change)}</div>
+                ${c.reason ? `<div style="color:var(--muted); font-size:12px;" class="mt-1">${esc(c.reason)}</div>` : ''}
+              </div>`).join('')}
+        </div>
+      </div>
+
+      ${(plan.comparisons_json||[]).length > 0 ? `
+        <div class="mt-3">
+          <div class="card-title">A/B Comparisons &amp; Proposed Tests (${plan.comparisons_json.length})</div>
+          ${plan.comparisons_json.map(cmp => `
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); margin-bottom:8px; font-size:12.5px;">
+              <div class="flex-between">
+                <span class="badge ${cmp.status==='analyzed'?'badge-emerald':'badge-amber'}">${esc(cmp.status)} ${cmp.comparison_id ? '· '+esc(cmp.comparison_id) : ''}</span>
+                ${cmp.estimated_cost_usd !== undefined ? `<span class="mono" style="font-size:12px;">Est: $${cmp.estimated_cost_usd} | Avail: $${cmp.available_for_test_usd} | Fits Budget: <strong>${cmp.fits_budget}</strong>${cmp.fits_deadline!==undefined ? ' | Fits Deadline: <strong>'+cmp.fits_deadline+'</strong>' : ''}</span>` : ''}
+              </div>
+              <div class="mt-1"><strong>Arms:</strong> ${esc((cmp.arms||[]).join(' vs '))}</div>
+              <div><strong>Varied:</strong> ${esc((cmp.varied||[]).join(', '))} | <strong>Held Fixed:</strong> ${esc((cmp.held_fixed||[]).join(', '))}</div>
+              ${cmp.finding ? `<div class="mt-1" style="color:#cbd5e1;"><strong>Finding:</strong> ${esc(cmp.finding)}</div>` : ''}
+              ${cmp.decision_rule ? `<div class="mt-1" style="color:#cbd5e1;"><strong>Decision Rule:</strong> ${esc(cmp.decision_rule)}</div>` : ''}
+            </div>`).join('')}
+        </div>` : ''}
+
+      <div class="mt-3">
+        <div class="card-title">Decision Metrics (${(plan.decision_metrics_json||[]).length})</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Ad</th><th>Scope</th><th>Spend</th><th>Outcomes</th><th>Primary</th><th>Secondary</th><th>Limit Check</th></tr></thead>
+          <tbody>
+            ${(plan.decision_metrics_json||[]).map(m => `
+              <tr>
+                <td class="mono">${esc(m.ad_variant_id)}</td>
+                <td class="mono">${esc(m.scope?.scope_id)}</td>
+                <td>${m.spend_usd !== undefined && m.spend_usd !== null ? '$'+m.spend_usd : '—'}</td>
+                <td>${m.qualifying_outcomes !== undefined && m.qualifying_outcomes !== null ? m.qualifying_outcomes : '—'}</td>
+                <td>${m.primary?.value !== null && m.primary?.value !== undefined ? m.primary.value + ' ' + esc(m.primary.unit) : 'null'} <span class="badge badge-slate">${esc(m.primary?.status)}</span></td>
+                <td>${m.secondary?.value !== null && m.secondary?.value !== undefined ? m.secondary.value + '%' : 'null'} <span class="badge ${m.secondary?.status==='pending'?'badge-amber':'badge-slate'}">${esc(m.secondary?.status)}</span></td>
+                <td>${m.secondary?.meets_limit === true ? '<span class="badge badge-emerald">PASS</span>' : (m.secondary?.meets_limit === false ? '<span class="badge badge-rose">FAIL</span>' : '<span class="badge badge-amber">PENDING</span>')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="mt-3">
+        <div class="card-title">Evidence Citations (${(plan.evidence_refs_json||[]).length})</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${(plan.evidence_refs_json||[]).map(ref => `<span class="badge badge-slate" title="${esc(ref.detail)}"><strong class="mono">${esc(ref.source_id)}</strong>: ${esc(ref.detail)}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPlanTab(d) {
+  let html = '';
+  if (d.trace && d.trace.plan) {
+    const v = d.trace.verification;
+    const badge = v.valid
+      ? `<span class="badge badge-emerald">Verified PASS · ${d.trace.usage.total_tokens} tokens ($${d.trace.usage.estimated_cost_usd})</span>`
+      : `<span class="badge badge-rose">Constraint Issues: ${esc((v.errors||[]).join('; '))}</span>`;
+    html += renderPlanCard(d.trace.plan, `AI Agent Recommendation (${d.trace.model})`, badge);
+  } else {
+    html += `<div style="padding:24px; border:1px dashed var(--border); border-radius:10px; text-align:center; color:var(--muted); margin-bottom:16px;">
+      No AI Agent trace generated for this case yet. Click <strong>Run AI Agent (Gemini)</strong> above to generate a live recommendation.
+    </div>`;
+  }
+  if (d.sample_reference) {
+    html += renderPlanCard(d.sample_reference, 'Reference Worked Plan (sample_output.csv)', '<span class="badge badge-indigo">Ground Truth Reference</span>');
+  }
+  return html;
+}
+
+function renderTraceTab(d) {
+  if (!d.trace) return '<div style="color:var(--muted); padding:20px;">No trace yet. Run the AI Agent on this case first.</div>';
+  const t = d.trace;
+  return `
+    <div class="grid-3 mb-2">
+      <div class="card"><div class="card-title">Model &amp; Latency</div><strong>${esc(t.model)}</strong> · ${t.elapsed_sec}s</div>
+      <div class="card"><div class="card-title">Tokens &amp; Cost</div>${t.usage.total_tokens.toLocaleString()} tok ($${t.usage.estimated_cost_usd}) · Cache Hits: ${t.usage.cache_hits}</div>
+      <div class="card"><div class="card-title">Verification</div>${t.verification.valid ? '<span class="badge badge-emerald">VALID</span>' : '<span class="badge badge-rose">INVALID</span>'}</div>
+    </div>
+    <div class="card-title mt-2">Tool Call Execution Log (${t.tool_calls.length})</div>
+    ${t.tool_calls.map(tc => `
+      <div style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); margin-bottom:8px;">
+        <div class="flex-between">
+          <span class="mono" style="color:var(--accent-hover); font-weight:700;">Turn ${tc.turn} · ${esc(tc.tool)}(${esc(JSON.stringify(tc.args))})</span>
+        </div>
+        <pre style="font-size:11.5px; color:var(--muted); margin-top:6px; white-space:pre-wrap; word-break:break-word;">${esc(tc.result_preview)}</pre>
+      </div>`).join('')}
+    ${(t.vlm_inspections||[]).length > 0 ? `
+      <div class="card-title mt-3">VLM Multimodal Media Inspections (${t.vlm_inspections.length})</div>
+      ${t.vlm_inspections.map(v => `
+        <div style="padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); margin-bottom:8px;">
+          <div class="flex-between">
+            <strong class="mono">${esc(v.ad_id)} (${esc(v.media_kind)})</strong>
+            <span class="badge badge-slate">${v.from_cache ? 'Cached VLM' : 'Live Gemini Vision'}</span>
+          </div>
+          <div style="font-size:12.5px; margin-top:6px; white-space:pre-wrap;">${esc(v.visual_analysis)}</div>
+        </div>`).join('')}` : ''}
+  `;
+}
+
+function renderEvidenceTab(d) {
+  const p = d.performance;
+  return `
+    <div class="card-title">Campaign Brief (${esc(d.campaign_brief.brief_file || '')})</div>
+    <pre style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:12px; font-size:12.5px; white-space:pre-wrap; margin-bottom:16px;">${esc(d.campaign_brief.content)}</pre>
+
+    <div class="card-title">Scopes &amp; Caps (${p.scopes.length})</div>
+    <div class="table-wrap mb-2"><table>
+      <thead><tr><th>Scope</th><th>Region</th><th>Audience</th><th>Channel / OS</th><th>Eligible</th><th>Max Spend</th></tr></thead>
+      <tbody>${p.scopes.map(s => `
+        <tr>
+          <td class="mono">${esc(s.scope_id)}</td>
+          <td>${esc(s.region)} (${esc(s.country)})</td>
+          <td>${esc(s.audience)}</td>
+          <td class="mono">${esc(s.channel)} / ${esc(s.os)}</td>
+          <td>${s.eligible===1 ? '<span class="badge badge-emerald">Eligible</span>' : '<span class="badge badge-rose">Ineligible</span>'}</td>
+          <td>${s.max_spend_usd !== null ? '$'+s.max_spend_usd : 'Unlimited'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>
+
+    ${p.active_ad_limits.length > 0 ? `
+      <div class="card-title mt-3">Active Ad Limits at Cutoff (${p.active_ad_limits.length})</div>
+      <div class="table-wrap mb-2"><table>
+        <thead><tr><th>Limit ID</th><th>Scope</th><th>Ad</th><th>Max Spend</th><th>Capacity</th><th>Reason</th></tr></thead>
+        <tbody>${p.active_ad_limits.map(l => `
+          <tr>
+            <td class="mono">${esc(l.limit_id)}</td><td class="mono">${esc(l.scope_id)}</td><td class="mono">${esc(l.ad_id)}</td>
+            <td>$${l.max_spend_usd}</td><td>${l.remaining_capacity ?? '—'}</td><td>${esc(l.reason)}</td>
+          </tr>`).join('')}</tbody>
+      </table></div>` : ''}
+
+    <div class="card-title mt-3">Aggregated Performance by Ad &amp; Scope (${p.aggregated_by_ad_scope.length})</div>
+    <div class="table-wrap mb-2"><table>
+      <thead><tr><th>Ad</th><th>Scope</th><th>Spend</th><th>Outcomes</th><th>Primary</th><th>Secondary</th><th>Limit</th></tr></thead>
+      <tbody>${p.aggregated_by_ad_scope.map(m => `
+        <tr>
+          <td class="mono">${esc(m.ad_id)}</td>
+          <td class="mono">${esc(m.scope_id)} (${esc(m.scope_region)})</td>
+          <td>$${m.spend_usd}</td>
+          <td>${m.qualifying_outcomes ?? 'null'}</td>
+          <td>${m.primary.value ?? 'null'} ${esc(m.primary.unit)} <span class="badge badge-slate">${esc(m.primary.status)}</span></td>
+          <td>${m.secondary.value !== null ? m.secondary.value+'% ('+m.secondary.numerator+'/'+m.secondary.denominator+')' : 'pending'}</td>
+          <td>${m.secondary.meets_limit===true ? '<span class="badge badge-emerald">PASS</span>' : (m.secondary.meets_limit===false ? '<span class="badge badge-rose">FAIL</span>' : '<span class="badge badge-amber">PENDING</span>')}</td>
+        </tr>`).join('')}</tbody>
+    </table></div>
+
+    ${d.video_segments.length > 0 ? `
+      <div class="card-title mt-3">Video Segment Metrics (${d.video_segments.length})</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Segment ID</th><th>Delivery / Ad</th><th>Window (s)</th><th>Starts</th><th>Ends</th><th>CTA Clicks</th><th>Clicks / 100 Starts</th></tr></thead>
+        <tbody>${d.video_segments.map(v => `
+          <tr>
+            <td class="mono">${esc(v.segment_report_id)}</td>
+            <td class="mono">${esc(v.delivery_id)} (${esc(v.ad_id)})</td>
+            <td class="mono">${v.start_sec}s – ${v.end_sec}s</td>
+            <td>${v.playbacks_at_start}</td><td>${v.playbacks_at_end}</td>
+            <td>${v.cta_clicks}</td><td><strong>${v.cta_clicks_per_100_playbacks ?? '—'}</strong></td>
+          </tr>`).join('')}</tbody>
+      </table></div>` : ''}
+  `;
+}
+
+function renderCreativesTab(d) {
+  return `
+    <div class="media-grid">
+      ${d.creatives.map(ad => {
+        const mediaUrl = ad.media_path ? `/api/media/${encodeURIComponent(ad.media_path).replace(/%2F/g,'/')}` : '';
+        let mediaTag = '<div style="padding:36px; text-align:center; color:var(--dim); background:#04070f;">Text-only creative</div>';
+        if (ad.media_exists && ad.media_type === 'image') {
+          mediaTag = `<img class="media-preview" src="${mediaUrl}" alt="${esc(ad.ad_id)}" />`;
+        } else if (ad.media_exists && ad.media_type === 'video') {
+          mediaTag = `<video class="media-preview" controls preload="metadata" src="${mediaUrl}"></video>`;
+        }
+        return `
+          <div class="media-card">
+            ${mediaTag}
+            <div style="padding:12px;">
+              <div class="flex-between">
+                <strong class="mono">${esc(ad.ad_id)}</strong>
+                <div>
+                  <span class="badge ${ad.ad_source==='campaign'?'badge-indigo':'badge-amber'}">${esc(ad.ad_source)} · ${esc(ad.brand)}</span>
+                </div>
+              </div>
+              <div style="font-size:12.5px; margin-top:8px;">${esc(ad.ad_copy)}</div>
+              <div class="mt-2 flex-between">
+                <span class="badge badge-slate">CTA: ${esc(ad.cta || 'None')}</span>
+                ${ad.media_type==='video' && ad.media_exists ? `<button class="btn btn-sm" onclick="loadVideoFrames('${esc(ad.media_path)}', 'frames-${esc(ad.ad_id)}')">Extract Key Frames</button>` : ''}
+              </div>
+              <div id="frames-${esc(ad.ad_id)}"></div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+async function loadVideoFrames(mediaPath, targetId) {
+  const box = document.getElementById(targetId);
+  box.innerHTML = '<div class="mt-1" style="font-size:12px; color:var(--muted);"><span class="spinner"></span> Extracting frames...</div>';
+  const res = await api(`/api/video-frames/${encodeURIComponent(mediaPath).replace(/%2F/g,'/')}`);
+  box.innerHTML = `<div class="frames-strip">${res.frames.map(f => `<img src="${f.data_url}" title="${esc(f.timestamp)}" />`).join('')}</div>`;
+}
+
+async function runAgentOnCase(caseId) {
+  const btn = document.getElementById('btnRunAgent');
+  const errBox = document.getElementById('runCaseError');
+  errBox.textContent = '';
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Running Gemini Agent...';
+  try {
+    const res = await api(`/api/cases/${encodeURIComponent(caseId)}/run`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({})
+    });
+    STATE.selectedCaseData.trace = res.trace;
+    renderCaseDetail();
+    loadOverview();
+  } catch (e) {
+    errBox.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run AI Agent (Gemini)';
+  }
+}
+
+// Batch Runner
+async function startBatch() {
+  const body = {
+    dataset_kind: document.getElementById('batchDataset').value,
+    workers: parseInt(document.getElementById('batchWorkers').value || '4', 10),
+    resume: document.getElementById('batchResume').checked,
+    case_limit: document.getElementById('batchLimit').value ? parseInt(document.getElementById('batchLimit').value, 10) : null,
+  };
+  try {
+    await api('/api/batch/run', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    pollBatch();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function stopBatch() {
+  await api('/api/batch/stop', { method: 'POST' });
+}
+
+function pollBatch() {
+  if (STATE.batchTimer) clearInterval(STATE.batchTimer);
+  const update = async () => {
+    const s = await api('/api/batch/status');
+    document.getElementById('btnStartBatch').disabled = s.running;
+    document.getElementById('btnStopBatch').disabled = !s.running;
+    document.getElementById('batchStatusText').textContent = s.running ? `Running (${s.dataset_kind} · ${s.model})...` : 'Idle / Completed';
+    document.getElementById('batchCountText').textContent = `${s.completed} / ${s.total} (reused ${s.reused})`;
+    const pct = s.total > 0 ? Math.round((s.completed / s.total) * 100) : 0;
+    document.getElementById('batchProgressBar').style.width = `${pct}%`;
+    const box = document.getElementById('batchConsole');
+    box.innerHTML = (s.logs || []).map(l => `<div>${esc(l)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+    if (!s.running && STATE.batchTimer) {
+      clearInterval(STATE.batchTimer);
+      STATE.batchTimer = null;
+      loadOverview();
+    }
+  };
+  update();
+  STATE.batchTimer = setInterval(update, 1500);
+}
+
+// Evaluator
+async function runEval(target) {
+  const grid = document.getElementById('evalSummaryGrid');
+  const wrap = document.getElementById('evalTableWrap');
+  grid.innerHTML = '<div style="color:var(--muted);"><span class="spinner"></span> Running evaluation...</div>';
+  wrap.innerHTML = '';
+  try {
+    const rep = await api(`/api/evaluation/run?target=${target}`, { method: 'POST' });
+    const s = rep.summary;
+    grid.innerHTML = `
+      <div class="card"><div class="card-title">Total Cases</div><div class="kpi-val">${s.total_cases}</div></div>
+      <div class="card"><div class="card-title">PASS / WARN / FAIL</div><div class="kpi-val" style="color:var(--emerald)">${s.pass_count} <span style="font-size:16px; color:var(--amber)">/ ${s.warn_count}</span> <span style="font-size:16px; color:var(--rose)">/ ${s.fail_count}</span></div></div>
+      <div class="card"><div class="card-title">Evidence &amp; Reasoning</div><div class="kpi-val">${s.evidence_pass} / ${s.reasoning_pass}</div></div>
+      <div class="card"><div class="card-title">Decision Pass</div><div class="kpi-val">${s.decision_pass} / ${s.total_cases}</div></div>
+    `;
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Case ID</th><th>Campaign</th><th>Verdict</th><th>Evidence</th><th>Reasoning</th><th>Decision</th><th>Allocated</th><th>Issues / Notes</th></tr></thead>
+      <tbody>${rep.results.map(r => `
+        <tr style="cursor:pointer;" onclick="jumpToCase('${esc(r.case_id)}', '${target==='sample'?'sample':'scored'}')">
+          <td class="mono"><strong>${esc(r.case_id)}</strong></td>
+          <td class="mono">${esc(r.campaign_id)}</td>
+          <td><span class="badge ${r.verdict==='PASS'?'badge-emerald':(r.verdict==='WARN'?'badge-amber':'badge-rose')}">${r.verdict}</span></td>
+          <td>${r.evidence_ok?'PASS':'FAIL'}</td>
+          <td>${r.reasoning_ok?'PASS':'FAIL'}</td>
+          <td>${r.decision_ok?'PASS':'FAIL'}</td>
+          <td class="mono">$${r.total_allocated_usd} / $${r.budget_usd}</td>
+          <td style="font-size:12px;">${esc((r.issues||[]).join('; ') || 'All checks passed')}</td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  } catch (e) {
+    grid.innerHTML = `<div style="color:var(--rose);">${esc(e.message)}</div>`;
+  }
+}
+
+async function jumpToCase(caseId, dsKind) {
+  switchView('workbench');
+  if (STATE.datasetKind !== dsKind) setDatasetKind(dsKind);
+  await selectCase(caseId);
+}
+
+// Usage
+async function loadUsage() {
+  const u = await api('/api/usage');
+  document.getElementById('usageSummaryGrid').innerHTML = `
+    <div class="card"><div class="card-title">Traced Requests</div><div class="kpi-val">${u.traced_cases}</div></div>
+    <div class="card"><div class="card-title">Total Model Calls</div><div class="kpi-val">${u.total_calls}</div><div class="kpi-sub">VLM Cache Hits: ${u.cache_hits}</div></div>
+    <div class="card"><div class="card-title">Total Tokens</div><div class="kpi-val">${u.total_tokens.toLocaleString()}</div><div class="kpi-sub">In: ${u.input_tokens.toLocaleString()} · Out: ${u.output_tokens.toLocaleString()}</div></div>
+    <div class="card"><div class="card-title">Estimated Cost</div><div class="kpi-val">$${u.estimated_cost_usd.toFixed(5)}</div></div>
+  `;
+  const models = Object.entries(u.by_model || {});
+  document.getElementById('usageModelTable').innerHTML = `<table>
+    <thead><tr><th>Provider</th><th>Model</th><th>Calls</th><th>Input Tokens</th><th>Output Tokens</th><th>Total Tokens</th><th>Est. Cost (USD)</th></tr></thead>
+    <tbody>${models.length === 0 ? '<tr><td colspan="7" style="color:var(--muted);">No traced model calls recorded yet.</td></tr>' :
+      models.map(([m, b]) => `<tr><td>Google Gemini</td><td class="mono">${esc(m)}</td><td>${b.calls}</td><td>${b.input_tokens.toLocaleString()}</td><td>${b.output_tokens.toLocaleString()}</td><td>${b.total_tokens.toLocaleString()}</td><td>$${b.estimated_cost_usd.toFixed(6)}</td></tr>`).join('')}
+    </tbody></table>`;
+  document.getElementById('usageCaseTable').innerHTML = `<table>
+    <thead><tr><th>Case ID</th><th>Model</th><th>Calls</th><th>Input</th><th>Output</th><th>Total</th><th>Cost</th><th>Time</th></tr></thead>
+    <tbody>${u.cases.length === 0 ? '<tr><td colspan="8" style="color:var(--muted);">No traces yet.</td></tr>' :
+      u.cases.map(c => `<tr><td class="mono">${esc(c.case_id)}</td><td class="mono">${esc(c.model)}</td><td>${c.model_calls}</td><td>${c.input_tokens.toLocaleString()}</td><td>${c.output_tokens.toLocaleString()}</td><td>${c.total_tokens.toLocaleString()}</td><td>$${Number(c.estimated_cost_usd).toFixed(6)}</td><td>${c.elapsed_sec}s</td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+// Init
+(async () => {
+  await refreshSettingsBadge();
+  await loadOverview();
+})();
+</script>
+</body>
+</html>

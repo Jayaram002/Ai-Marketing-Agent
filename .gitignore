@@ -1,0 +1,15 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+code/cache/
+code/traces/
+code/sample_run_output.csv
+log.txt
+agent-trace/
+agent-trace.zip
+chat_transcript.zip
+code.zip
+output.csv
+submission-stage/
+.DS_Store
